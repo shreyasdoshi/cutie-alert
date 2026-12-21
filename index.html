@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1030">
+<title>cutie alert 🚨 one (1) cutie in transit</title>
+<style>
+  :root {
+    --bg: #1b1030;
+    --bg2: #2a1648;
+    --ink: #fff4f8;
+    --muted: #c9b6dd;
+    --pink: #ff5fa2;
+    --pink2: #ffb3d1;
+    --gold: #ffd36e;
+    --line: #7d5fb0;
+    --done: #ff5fa2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 60% at 50% 0%, #3b1d63 0%, transparent 70%),
+      radial-gradient(80% 50% at 100% 100%, #4a1840 0%, transparent 70%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header { text-align: center; }
+  .agency {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .alert {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--pink);
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: .12em;
+    box-shadow: 0 0 0 0 rgba(255, 95, 162, .7);
+    animation: siren 1.6s infinite;
+  }
+  .alert .dot { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: blink 0.8s infinite; }
+  h1 {
+    margin: 12px 0 2px;
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+  .sub { color: var(--muted); font-size: 14px; }
+
+  .status {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .stat {
+    background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 14px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat b { display: block; font-size: 15px; }
+  .stat span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .stat.max b { color: var(--gold); }
+
+  .mapcard {
+    position: relative;
+    border-radius: 22px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+    border: 1px solid rgba(255, 255, 255, .1);
+    overflow: hidden;
+  }
+  .mapcard svg { display: block; width: 100%; height: auto; }
+  .water { fill: rgba(110, 160, 255, .08); }
+  .track { fill: none; stroke: var(--line); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 10; }
+  .trail { fill: none; stroke: var(--done); stroke-width: 5; stroke-linecap: round; }
+  .stop circle.ring { fill: var(--bg2); stroke: var(--line); stroke-width: 3; }
+  .stop.reached circle.ring { stroke: var(--pink); fill: var(--pink); }
+  .stop text { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .stop text.small { fill: var(--muted); font-size: 10.5px; font-weight: 500; }
+  .mode { fill: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; }
+  .shield { fill: rgba(255, 95, 162, .18); stroke: var(--pink2); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: pulse 1.8s ease-in-out infinite; }
+  .shield.outer { fill: none; stroke: rgba(255, 179, 209, .45); animation-delay: .9s; }
+  .cutie-emoji { font-size: 24px; }
+
+  .ticker {
+    background: rgba(0, 0, 0, .25);
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 16px;
+    padding: 12px 14px;
+    min-height: 72px;
+  }
+  .ticker .label { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--pink2); font-weight: 700; }
+  .ticker .msg { margin-top: 6px; font-size: 15px; line-height: 1.35; transition: opacity .35s; }
+  .ticker .msg.fade { opacity: 0; }
+
+  .actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+  button {
+    font: inherit;
+    font-weight: 800;
+    border: 0;
+    border-radius: 16px;
+    padding: 15px 12px;
+    cursor: pointer;
+    color: #fff;
+    min-height: 48px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active { transform: scale(.97); }
+  .hug { background: linear-gradient(135deg, var(--pink), #ff8a5f); box-shadow: 0 8px 24px rgba(255, 95, 162, .35); }
+  .replay { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .14); }
+  .hugcount { text-align: center; font-size: 12.5px; color: var(--muted); min-height: 16px; }
+
+  footer { margin-top: auto; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; opacity: .8; }
+
+  [hidden] { display: none !important; }
+  .briefing {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 50% 30%, #203d68, #0b162c 72%);
+  }
+  .broadcast {
+    width: min(100%, 460px);
+    overflow: hidden;
+    border: 1px solid #6680a5;
+    border-radius: 18px;
+    background: #101e37;
+    box-shadow: 0 20px 65px #0006;
+  }
+  .newsbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    color: #e3ecfc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .on-air { background: #aa2047; border-radius: 4px; padding: 4px 6px; color: white; }
+  .podium { display: block; width: 100%; height: auto; background: #1a3357; }
+  .brief-copy { padding: 18px 20px 20px; }
+  .news-kicker { color: var(--gold); font-weight: 800; font-size: 11px; letter-spacing: .15em; text-transform: uppercase; }
+  .brief-copy h1 { margin: 7px 0 10px; font-size: clamp(27px, 7.5vw, 40px); }
+  .brief-copy p { margin: 0 0 16px; color: #e3ecfc; line-height: 1.5; font-size: 15px; }
+  .enter { width: 100%; background: var(--gold); color: #171d30; }
+  .parody { display: block; margin-top: 11px; color: #c4d2e8; text-align: center; font-size: 11px; }
+
+  .heart {
+    position: fixed;
+    pointer-events: none;
+    font-size: 26px;
+    animation: floatUp 1.8s ease-out forwards;
+    z-index: 10;
+  }
+
+  @keyframes siren {
+    0% { box-shadow: 0 0 0 0 rgba(255, 95, 162, .7); }
+    70% { box-shadow: 0 0 0 14px rgba(255, 95, 162, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 95, 162, 0); }
+  }
+  @keyframes blink { 50% { opacity: .2; } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .55; } }
+  @keyframes floatUp {
+    0% { transform: translate(0, 0) scale(.6); opacity: 0; }
+    15% { opacity: 1; }
+    100% { transform: translate(var(--dx), -220px) scale(1.2) rotate(var(--rot)); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .alert, .alert .dot, .shield { animation: none; }
+    .heart { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<section id="briefing" class="briefing" aria-labelledby="briefing-title" hidden>
+  <div class="broadcast">
+    <div class="newsbar"><span class="on-air">on air</span> cutie news network</div>
+    <svg class="podium" viewBox="0 0 420 168" aria-hidden="true">
+      <path fill="#223f65" d="M0 137V75h25V58h14v17h18v31h17V44h30v20h14v50h18v23Zm284 0v-28h18V67h24V45h16v22h13v40h16V83h16V60h18v23h15v54Z"/>
+      <path fill="#f5cf78" d="M109 36h3v14h-3z M103 42h15v3h-15z M314 24h3v14h-3z M308 30h15v3h-15z"/>
+      <path stroke="#a9bed8" stroke-width="3" fill="none" d="m194 87-14-23-12-5m58 28 14-23 12-5"/>
+      <path stroke="#dce8fa" stroke-width="6" stroke-linecap="round" d="m164 58 9 4m83-4-9 4"/>
+      <path fill="#0d1b32" d="M146 82h128v12H146zm9 12h110v74H155z"/>
+      <path fill="#e8c372" d="M210 104c12 6 22 8 22 8v16c0 13-10 22-22 28-12-6-22-15-22-28v-16s10-2 22-8Z"/>
+      <path fill="#a42e57" d="M210 139l-11-11c-6-7 4-14 11-6 7-8 17-1 11 6Z"/>
+    </svg>
+    <div class="brief-copy">
+      <div class="news-kicker">Breaking · Midtown East</div>
+      <h1 id="briefing-title">Cute alert in place.</h1>
+      <p>New Yorkers, at 1:30 pm, one (1) cutie is taking the train to JFK. Please make room, hold the door if you can, and protect her at all times. That’s all. No questions.</p>
+      <button type="button" class="enter" id="enter">open the cutie map →</button>
+      <small class="parody">a fictional city hall briefing · made just for you</small>
+    </div>
+  </div>
+</section>
+<main class="app" id="route">
+  <header>
+    <div class="agency">nyc department of cutie protection</div>
+    <div class="alert" role="status"><span class="dot"></span>CUTIE ALERT</div>
+    <h1 id="route-title" tabindex="-1">one (1) cutie in transit</h1>
+    <div class="sub" id="sub">midtown east → jfk · departing 1:30 pm</div>
+  </header>
+
+  <section class="status" aria-label="trip status">
+    <div class="stat max"><b>maximum</b><span>protection</span></div>
+    <div class="stat"><b id="phase">on standby</b><span>status</span></div>
+    <div class="stat"><b id="eta">~2:21 pm</b><span>jfk eta</span></div>
+  </section>
+
+  <section class="mapcard" aria-label="route from midtown east to jfk">
+    <svg viewBox="0 0 360 540" role="img" aria-labelledby="mapTitle">
+      <title id="mapTitle">route: midtown east, grand central madison, lirr to jamaica, airtrain to jfk</title>
+      <path class="water" d="M0 250 C 80 235, 180 270, 360 245 L360 275 C 200 300, 90 265, 0 282 Z"/>
+      <text class="mode" x="292" y="268">east river</text>
+
+      <g id="tracks"></g>
+      <g id="trails"></g>
+
+      <text class="mode" x="170" y="78">walk</text>
+      <text class="mode" x="210" y="222">lirr</text>
+      <text class="mode" x="210" y="420">airtrain</text>
+
+      <g id="stops"></g>
+
+      <g id="cutie" transform="translate(70 50)">
+        <circle class="shield outer" r="30"/>
+        <circle class="shield" r="21"/>
+        <text class="cutie-emoji" text-anchor="middle" dominant-baseline="central" y="1">💖</text>
+      </g>
+    </svg>
+  </section>
+
+  <section class="ticker" aria-live="polite">
+    <div class="label" id="tickerLabel">protection detail update</div>
+    <div class="msg" id="msg">security detail assembling. pigeons on standby.</div>
+  </section>
+
+  <div class="actions">
+    <button class="hug" id="hug">send a hug 🫶</button>
+    <button class="replay" id="replay">replay trip ▶</button>
+  </div>
+  <div class="hugcount" id="hugcount"></div>
+
+  <footer>
+    not real tracking, just vibes. follows the clock from 1:30 pm.<br>
+    route &amp; times are approximate: lirr via grand central madison, then the airtrain.
+  </footer>
+</main>
+
+<script>
+  // Edit these if the plan changes. Times are New York wall-clock.
+  const DEPART = { h: 13, m: 30 };
+  const STOPS = [
+    { x: 70,  y: 50,  name: "midtown east",                                    lx: 12, ly: -10, anchor: "start" },
+    { x: 270, y: 140, name: "grand central madison", note: "lirr concourse",        lx: -6, ly: 34,  anchor: "end" },
+    { x: 90,  y: 330, name: "jamaica",               note: "switch to airtrain",    lx: 20, ly: 6,   anchor: "start" },
+    { x: 260, y: 495, name: "jfk ✈️",                note: "terminals",             lx: -26, ly: 6,  anchor: "end" },
+  ];
+  const SEGMENTS = [
+    "M70 50 C 140 40, 230 80, 270 140",
+    "M270 140 C 320 230, 40 230, 90 330",
+    "M90 330 C 130 430, 300 400, 260 495",
+  ];
+  // Each phase either moves along a segment or waits at a stop.
+  const PHASES = [
+    { kind: "move", seg: 0, min: 8, status: "walking", label: "walking to grand central",
+      lines: ["midtown east pigeons have formed a perimeter.", "every crosswalk is cooperating today.", "a bodega cat has been briefed and gave a nod."] },
+    { kind: "move", seg: 1, min: 27, status: "on the lirr", label: "lirr to jamaica",
+      lines: ["conductor notified: precious cargo on board.", "window seat energy detected.", "nobody is allowed to manspread near her.", "train is being extra smooth on purpose.", "tunnel lights dimmed to flattering."] },
+    { kind: "wait", stop: 2, min: 6, status: "transferring", label: "jamaica transfer",
+      lines: ["jamaica station has been fully briefed.", "airtrain is warming up just for her."] },
+    { kind: "move", seg: 2, min: 10, status: "on the airtrain", label: "airtrain to jfk",
+      lines: ["jfk is getting ready to be lucky.", "terminals rolling out the red carpet (metaphorically).", "last stretch. cuteness levels holding steady."] },
+  ];
+  const TOTAL = PHASES.reduce((s, p) => s + p.min, 0);
+
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = id => document.getElementById(id);
+  const make = (tag, attrs, parent) => {
+    const el = document.createElementNS(NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    parent.appendChild(el);
+    return el;
+  };
+
+  const trails = SEGMENTS.map(d => {
+    make("path", { d, class: "track" }, $("tracks"));
+    const t = make("path", { d, class: "trail" }, $("trails"));
+    const len = t.getTotalLength();
+    t.style.strokeDasharray = `${len} ${len}`;
+    t.style.strokeDashoffset = len;
+    return { el: t, len };
+  });
+
+  const stopEls = STOPS.map(s => {
+    const g = make("g", { class: "stop" }, $("stops"));
+    make("circle", { class: "ring", cx: s.x, cy: s.y, r: 8 }, g);
+    const t = make("text", { x: s.x + s.lx, y: s.y + s.ly, "text-anchor": s.anchor }, g);
+    t.textContent = s.name;
+    if (s.note) {
+      const n = make("text", { class: "small", x: s.x + s.lx, y: s.y + s.ly + 14, "text-anchor": s.anchor }, g);
+      n.textContent = s.note;
+    }
+    return g;
+  });
+
+  function fmt(totalMin) {
+    const h = Math.floor(totalMin / 60) % 24, m = Math.round(totalMin % 60);
+    const hh = ((h + 11) % 12) + 1;
+    return `${hh}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+  }
+
+  // Minutes since midnight in New York, regardless of the viewer's timezone.
+  // `?at=14:05` pins the clock, for previewing.
+  function nyMinutes() {
+    const pinned = new URLSearchParams(location.search).get("at");
+    if (pinned && /^\d{1,2}:\d{2}$/.test(pinned)) {
+      const [h, m] = pinned.split(":").map(Number);
+      return h * 60 + m;
+    }
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23",
+    }).formatToParts(new Date());
+    const get = t => Number(parts.find(p => p.type === t).value);
+    return get("hour") * 60 + get("minute") + get("second") / 60;
+  }
+
+  const departMin = DEPART.h * 60 + DEPART.m;
+  $("eta").textContent = "~" + fmt(departMin + TOTAL);
+  $("sub").textContent = `midtown east → jfk · departing ${fmt(departMin)}`;
+
+  let currentLines = null, lineIdx = 0, lastPhaseKey = "";
+
+  function setMessage(label, text) {
+    const msg = $("msg");
+    if (msg.textContent === text && $("tickerLabel").textContent === label) return;
+    msg.classList.add("fade");
+    setTimeout(() => {
+      $("tickerLabel").textContent = label;
+      msg.textContent = text;
+      msg.classList.remove("fade");
+    }, 250);
+  }
+
+  function placeCutie(x, y) {
+    $("cutie").setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  }
+
+  function render(elapsed) {
+    // elapsed: minutes since departure (negative = not yet left)
+    let phaseKey, label, status;
+    if (elapsed < 0) {
+      trails.forEach(t => (t.el.style.strokeDashoffset = t.len));
+      stopEls.forEach((g, i) => g.classList.toggle("reached", i === 0));
+      placeCutie(STOPS[0].x, STOPS[0].y);
+      const mins = Math.ceil(-elapsed);
+      status = "on standby";
+      phaseKey = "pre";
+      label = "pre-departure briefing";
+      currentLines = [
+        `departure in ${mins} min. security detail assembling.`,
+        "pigeons on standby. bodega cats on alert.",
+        "reminder: you are adorable and the mta knows it.",
+      ];
+    } else if (elapsed >= TOTAL) {
+      trails.forEach(t => (t.el.style.strokeDashoffset = 0));
+      stopEls.forEach(g => g.classList.add("reached"));
+      const last = STOPS[STOPS.length - 1];
+      placeCutie(last.x, last.y);
+      status = "landed at jfk";
+      phaseKey = "done";
+      label = "mission accomplished";
+      currentLines = ["cutie delivered safely to jfk. protection detail stands down.", "text him when you're through security 💌"];
+    } else {
+      let t = elapsed, i = 0;
+      while (t >= PHASES[i].min) { t -= PHASES[i].min; i++; }
+      const phase = PHASES[i];
+      const frac = t / phase.min;
+      let segDone = 0;
+      PHASES.forEach((p, j) => { if (p.kind === "move" && j < i) segDone = p.seg + 1; });
+      trails.forEach((tr, k) => {
+        if (k < segDone) tr.el.style.strokeDashoffset = 0;
+        else if (phase.kind === "move" && k === phase.seg) tr.el.style.strokeDashoffset = tr.len * (1 - frac);
+        else tr.el.style.strokeDashoffset = tr.len;
+      });
+      const reachedUpTo = phase.kind === "move" ? phase.seg : phase.stop;
+      stopEls.forEach((g, k) => g.classList.toggle("reached", k <= reachedUpTo));
+      if (phase.kind === "move") {
+        const p = trails[phase.seg].el.getPointAtLength(trails[phase.seg].len * frac);
+        placeCutie(p.x, p.y);
+      } else {
+        placeCutie(STOPS[phase.stop].x, STOPS[phase.stop].y);
+      }
+      status = phase.status;
+      phaseKey = "p" + i;
+      label = phase.label;
+      currentLines = phase.lines;
+    }
+    $("phase").textContent = status;
+    if (phaseKey !== lastPhaseKey) {
+      lastPhaseKey = phaseKey;
+      lineIdx = 0;
+      setMessage(label, currentLines[0]);
+    }
+    return label;
+  }
+
+  let currentLabel = "";
+  function tick() {
+    if (replaying) return;
+    currentLabel = render(nyMinutes() - departMin);
+  }
+
+  setInterval(() => {
+    if (!currentLines || currentLines.length < 2) return;
+    lineIdx = (lineIdx + 1) % currentLines.length;
+    setMessage(currentLabel, currentLines[lineIdx]);
+  }, 5000);
+
+  // Replay: the whole trip in ~14 seconds, then back to the live clock.
+  let replaying = false;
+  $("replay").addEventListener("click", () => {
+    if (replaying) return;
+    replaying = true;
+    lastPhaseKey = "";
+    $("replay").textContent = "replaying…";
+    const start = performance.now(), dur = 14000;
+    const step = now => {
+      const f = Math.min(1, (now - start) / dur);
+      currentLabel = render(f * TOTAL);
+      if (f < 1) requestAnimationFrame(step);
+      else setTimeout(() => {
+        replaying = false;
+        lastPhaseKey = "";
+        $("replay").textContent = "replay trip ▶";
+        tick();
+      }, 1800);
+    };
+    requestAnimationFrame(step);
+  });
+
+  let hugs = 0;
+  $("hug").addEventListener("click", e => {
+    hugs++;
+    $("hugcount").textContent = hugs === 1 ? "1 hug delivered. armor +10." : `${hugs} hugs delivered. armor +${hugs * 10}.`;
+    const r = e.currentTarget.getBoundingClientRect();
+    const glyphs = ["💖", "💕", "🫶", "✨", "💗"];
+    for (let i = 0; i < 10; i++) {
+      const h = document.createElement("span");
+      h.className = "heart";
+      h.textContent = glyphs[i % glyphs.length];
+      h.style.left = (r.left + r.width / 2 - 13 + (Math.random() - .5) * r.width * .6) + "px";
+      h.style.top = (r.top - 10) + "px";
+      h.style.setProperty("--dx", ((Math.random() - .5) * 160).toFixed(0) + "px");
+      h.style.setProperty("--rot", ((Math.random() - .5) * 60).toFixed(0) + "deg");
+      h.style.animationDelay = (i * 60) + "ms";
+      document.body.appendChild(h);
+      setTimeout(() => h.remove(), 2600);
+    }
+    if (navigator.vibrate) navigator.vibrate(30);
+  });
+
+  $("route").hidden = true;
+  $("briefing").hidden = false;
+  $("enter").addEventListener("click", () => {
+    $("briefing").hidden = true;
+    $("route").hidden = false;
+    $("route-title").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
+
+  tick();
+  setInterval(tick, 1000);
+</script>
+</body>
+</html>
